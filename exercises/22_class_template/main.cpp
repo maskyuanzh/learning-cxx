@@ -10,6 +10,10 @@ struct Tensor4D {
     Tensor4D(unsigned int const shape_[4], T const *data_) {
         unsigned int size = 1;
         // TODO: 填入正确的 shape 并计算 size
+        for (auto i = 0u; i < 4; ++i) {
+            shape[i] = shape_[i];
+            size *= shape_[i];
+        }
         data = new T[size];
         std::memcpy(data, data_, size * sizeof(T));
     }
@@ -28,6 +32,34 @@ struct Tensor4D {
     // 则 `this` 与 `others` 相加时，3 个形状为 `[1, 2, 1, 4]` 的子张量各自与 `others` 对应项相加。
     Tensor4D &operator+=(Tensor4D const &others) {
         // TODO: 实现单向广播的加法
+        for (auto dim = 0u; dim < 4; ++dim) {
+            ASSERT(others.shape[dim] == 1 || others.shape[dim] == shape[dim],
+                   "Shapes are not compatible for one-way broadcasting.");
+        }
+
+        for (auto i0 = 0u; i0 < shape[0]; ++i0) {
+            for (auto i1 = 0u; i1 < shape[1]; ++i1) {
+                for (auto i2 = 0u; i2 < shape[2]; ++i2) {
+                    for (auto i3 = 0u; i3 < shape[3]; ++i3) {
+                        auto const this_index =
+                            ((i0 * shape[1] + i1) * shape[2] + i2) * shape[3] + i3;
+
+                        auto const other_i0 = others.shape[0] == 1 ? 0u : i0;
+                        auto const other_i1 = others.shape[1] == 1 ? 0u : i1;
+                        auto const other_i2 = others.shape[2] == 1 ? 0u : i2;
+                        auto const other_i3 = others.shape[3] == 1 ? 0u : i3;
+                        auto const other_index =
+                            ((other_i0 * others.shape[1] + other_i1) * others.shape[2] +
+                             other_i2) *
+                                others.shape[3] +
+                            other_i3;
+
+                        data[this_index] += others.data[other_index];
+                    }
+                }
+            }
+        }
+
         return *this;
     }
 };
